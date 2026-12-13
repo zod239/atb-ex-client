@@ -28,19 +28,49 @@ function Thing(props: any) {
 function Checkout(props: any){
     const [paying, setPaying] = useState(0)
     const [duration, setDuration] = useState(0)
-     const [stream, setStream] = useState(false);
+    const [stream, setStream] = useState(false);
+    const [socket, setSocket] = useState<any>(null);
+    const [socketOpen, setSocketOpen] = useState(false)
 
-  useEffect(() => {
-    const timer: any = stream && setInterval(() => setPaying(prev => prev + 1), 100);
-    return () => clearInterval(timer);
-  }, [duration, stream]);
+    useEffect(() => {
+        const timer: any = stream && socket && setInterval(() => {
+            socket.send(' server!')
+            console.log(socket)
+            console.log('running')
+            
+        }, 1000);
+        
+        return () => clearInterval(timer);
+    }, [duration, stream, socket]);
   
-  useEffect(() => {
-          console.log(new Date(duration).getTime())
-          console.log(stream)
+    useEffect(() => {
+        
+        if(socket){
+                
+            console.log(new Date(duration).getTime())
+            console.log(stream)
+            
+            socket.onopen = () => {
+                console.log('openning')
+                setSocketOpen(true)
+            }
 
-  }, [duration, stream])
+            socket.onmessage = (event: any) => {setPaying(prev => prev + 1);console.log(event)};
+            socket.onerror = () => {console.log('ERR')};
+            socket.onclose = () => {console.log('closed'); setSocket(new WebSocket(`ws://${props.rpc}/echo`))};
+        }
+    
+    }, [duration, socket])
 
+    useEffect(() => {
+        try {
+            setSocket(new WebSocket(`ws://${props.rpc}/echo`))
+        } catch(err){
+                            
+        }
+    }, [props.rpc, stream])
+    
+    useEffect(() => {}, [socketOpen])
 
     return (
         <>
@@ -54,9 +84,9 @@ function Checkout(props: any){
                 </div>
                 <br/>
                 <div className='date-container'>
-                <button className='button' onClick={() => setStream(!stream)}>
+                {socketOpen && <button className='button' onClick={() => setStream(!stream)}>
                     start stream
-                </button>
+                </button>}
                 </div>
                 <br/>
                 <div style={{textAlign: 'center'}}>
@@ -73,10 +103,7 @@ function App() {
   const [view, setView] = useState(0)
   const things = ['xx','yy','zz'].map((t, i) => <Thing key={i} setView={setView} setSymbol={setSymbol} symbol={t}/>)
   
-  useEffect(() => {
-      
-      
-  }, [rpc])
+
   
   return (
     <>
@@ -91,7 +118,7 @@ function App() {
                 {things}
                 </div>
             :
-                <Checkout symbol={symbol}/>
+                <Checkout rpc={rpc} symbol={symbol}/>
         }
     </>
   )
