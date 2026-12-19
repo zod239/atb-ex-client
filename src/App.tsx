@@ -7,9 +7,9 @@ type Price = {
 }
 
 const prices: Price = {
-    'zz': 100,
-    'yy': 5,
-    'xx': 1
+    'zz': 10000,
+    'yy': 50,
+    'xx': 10
 }
 
 function Thing(props: any) {
@@ -33,12 +33,16 @@ function Checkout(props: any){
     const [socketOpen, setSocketOpen] = useState(false)
 
     useEffect(() => {
+        console.log(prices[props.symbol])
+        const deltaTime = new Date(duration).getTime() - (new Date()).getTime()
+        console.log(deltaTime / 100)
+
         const timer: any = stream && socket && setInterval(() => {
-            socket.send(' server!')
-            console.log(socket)
+            // socket.send(' server!')
+            // console.log(socket)
             console.log('running')
-            
-        }, 1000);
+            setPaying(prev => (prev + prices[props.symbol]*100/deltaTime))
+        }, 100);
         
         return () => clearInterval(timer);
     }, [duration, stream, socket]);
@@ -55,16 +59,16 @@ function Checkout(props: any){
                 setSocketOpen(true)
             }
 
-            socket.onmessage = (event: any) => {setPaying(prev => prev + 1);console.log(event)};
+            socket.onmessage = (event: any) => {/*setPaying(prev => prev + 1);*/console.log(event)};
             socket.onerror = () => {console.log('ERR')};
-            socket.onclose = () => {console.log('closed'); setSocket(new WebSocket(`ws://${props.rpc}/echo`))};
+            socket.onclose = () => {console.log('closed'); setSocket(new WebSocket(`ws://${props.rpc}/ws`))};
         }
     
     }, [duration, socket])
 
     useEffect(() => {
         try {
-            setSocket(new WebSocket(`ws://${props.rpc}/echo`))
+            setSocket(new WebSocket(`ws://${props.rpc}/ws`))
         } catch(err){
                             
         }
@@ -80,17 +84,17 @@ function Checkout(props: any){
                 </div>   
                 <br/>
                 <div className='date-container'>
-                <input type='datetime-local' placeholder={'duration'} style={{textAlign: 'center', padding: 'auto', width: '50%'}} onChange={(e: any) => setDuration(e.target.value)}></input>
+                <input type='date' placeholder={'duration'} style={{textAlign: 'center', padding: 'auto', width: '50%'}} onChange={(e: any) => setDuration(e.target.value)}></input>
                 </div>
                 <br/>
                 <div className='date-container'>
-                {socketOpen && <button className='button' onClick={() => setStream(!stream)}>
-                    start stream
-                </button>}
+                {socketOpen && duration ? <button className='button' onClick={() => setStream(!stream)}>
+                    {stream ? 'end' : 'start'} stream
+                </button> : null}
                 </div>
                 <br/>
                 <div style={{textAlign: 'center'}}>
-                    ${paying}
+                    ${paying.toFixed(6)}
                 </div>
             </div>
         </>
